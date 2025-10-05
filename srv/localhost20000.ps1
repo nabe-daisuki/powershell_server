@@ -44,6 +44,52 @@ $rs.SessionStateProxy.SetVariable("responseFunc", {
     $res.OutputStream.Write($buf, 0, $buf.Length)
     $res.OutputStream.Close()
   })
+$rs.SessionStateProxy.SetVariable("helloLocalServer", {
+    param([System.Net.HttpListenerResponse]$res)
+    $resStr = "ローカルサーバは正常に起動しています"
+    $logQueue.Enqueue("POST Response Text: $($resStr)")
+    $buf = [System.Text.Encoding]::UTF8.GetBytes($resStr)
+    $res.ContentType = "text/plain; charset=utf-8"
+    $res.ContentLength64 = $buf.Length
+    $res.OutputStream.Write($buf, 0, $buf.Length)
+    $res.OutputStream.Close()
+  })
+
+$rs.SessionStateProxy.SetVariable("crDownloading", {
+    param([System.Net.HttpListenerResponse]$res)
+
+    $result = [System.Windows.Forms.MessageBox]::Show(
+      "Edgeを終了させますがよろしいですか？",
+      "確認",
+      [System.Windows.Forms.MessageBoxButtons]::OKCancel,
+      [System.Windows.Forms.MessageBoxIcon]::Question
+    )
+
+    $resStr = ""
+    if ($result -eq [System.Windows.Forms.DialogResult]::OK) {
+      $resStr = "情報ダウンロードのため、Edgeを終了します。"
+      taskkill /F /IM msedge.exe
+
+      $regFile = Join-Path $PSScriptRoot "reg\registerDownloadDest.reg"
+
+      reg import "$regFile"
+
+      Start-Process "C:\Users\OPLO\Documents\-training-\-share-Github\shin_meeting\index_r1.html"
+    }
+    else {
+      $resStr = "処理を中断します。"
+    }
+    $logQueue.Enqueue("POST Response Text: $($resStr)")
+    $buf = [System.Text.Encoding]::UTF8.GetBytes($resStr)
+    $res.ContentType = "text/plain; charset=utf-8"
+    $res.ContentLength64 = $buf.Length
+    $res.OutputStream.Write($buf, 0, $buf.Length)
+    $res.OutputStream.Close()
+  })
+
+$rs.SessionStateProxy.SetVariable("crDownloaded", {
+
+  })
 
 $ps = [PowerShell]::Create()
 $ps.Runspace = $rs
@@ -54,6 +100,9 @@ $null = $ps.AddScript({
         $req = $context.Request
         $res = $context.Response
   
+        if ($req.HttpMethod -eq "GET") {
+          $helloLocalServer.Invoke($res)
+        }
         if ($req.HttpMethod -ne "POST") { continue }
 
         $reader = [System.IO.StreamReader]::new($req.InputStream)
@@ -61,7 +110,15 @@ $null = $ps.AddScript({
 
         $logQueue.Enqueue("POST Recieved Text: $($text)")
 
-        $responseFunc.Invoke($res)
+        if ($text -eq "cr_downloading") {
+          $crDownloading.Invoke($res)
+        }
+        elseif ($text -eq "cr_downloaded") {
+          $crDownloaded.Invoke($res)
+        }
+        else {
+          $responseFunc.Invoke($res)
+        }
       }
     }
     catch [System.Net.HttpListenerException] {

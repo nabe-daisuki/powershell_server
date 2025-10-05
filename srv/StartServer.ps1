@@ -1,5 +1,5 @@
 
-$scriptFileName = "srv/localhost20000.ps1"
+$scriptFileName = "localhost20000.ps1"
 $scriptPath = Join-Path $PSScriptRoot $scriptFileName
 
 Start-Process powershell.exe -ArgumentList "-ExecutionPolicy bypass -NoProfile -WindowStyle Hidden -File `"$scriptPath`"" -WindowStyle Hidden
@@ -7,7 +7,7 @@ Start-Process powershell.exe -ArgumentList "-ExecutionPolicy bypass -NoProfile -
 Write-Host @"
 
 この青画面は閉じても大丈夫です。
-×を押して閉じてください。
+×を押してこの画面を閉じてください。
 "@ -BackgroundColor Black -ForegroundColor Yellow
 
 exit

@@ -1,0 +1,1 @@
+C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -Command ". 'C:\Users\OPLO\Documents\-training-\-share-Github\powershell_server\srv\StartServer.ps1'" 
